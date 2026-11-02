@@ -6,7 +6,7 @@ Updated: 2026-11-02. This describes the experimental fork, not a production rele
 
 ```sh
 git clone --branch codex/webcli-halo-host https://github.com/rookieBin/WeWorker.git weworker
-git clone --branch codex/halo-webcli-integration https://github.com/rookieBin/hello-halo.git halo
+git clone --branch codex-halo-webcli-integration https://github.com/rookieBin/hello-halo.git halo
 ```
 
 The CLI branch incorporates public dev-1.0.2 at 22214354; the desktop branch

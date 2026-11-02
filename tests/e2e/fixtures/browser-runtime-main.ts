@@ -8,6 +8,7 @@ import { registerBrowserHostHandlers } from '../../../src/main/ipc/browser-host'
 import { registerBrowserPolicyHandlers } from '../../../src/main/ipc/browser-policy'
 import { setMainWindow } from '../../../src/main/foundation/window.service'
 import { initSdk } from '../../../src/main/services/agent/resolved-sdk'
+import { runWebCli, resolveWebCliPath } from '../../../src/main/services/webcli-host'
 import { browserViewManager } from '../../../src/main/services/browser-view.service'
 import {
   createAIBrowserMcpServer, createScopedBrowserContext, getInteractiveBrowserContext,
@@ -19,6 +20,7 @@ interface ToolResult { content: Array<{ type: string; text?: string; data?: stri
 interface ContextSession {
   context: BrowserContext
   callTool: (name: string, args: Record<string, unknown>) => Promise<ToolResult>
+  listToolNames: () => Promise<string[]>
 }
 
 const sessions = new Map<ContextKind, ContextSession>()
@@ -31,16 +33,19 @@ async function getSession(kind: ContextKind): Promise<ContextSession> {
     : createScopedBrowserContext(kind === 'human' ? { liveView: { conversationId: 'app-chat:carrier-human', spaceId: 'halo-temp' } } : undefined)
   const server = createAIBrowserMcpServer(context, process.env.HALO_DATA_DIR)
   let callTool: ContextSession['callTool']
+  let listToolNames: ContextSession['listToolNames']
   if (typeof server.instance.callTool === 'function') {
     callTool = (name, args) => server.instance.callTool(name, args)
+    listToolNames = async () => server.instance.listTools().map((tool: { name: string }) => tool.name)
   } else {
     const client = new Client({ name: 'carrier-regression', version: '1.0.0' })
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
     await server.instance.connect(serverTransport)
     await client.connect(clientTransport)
     callTool = async (name, args) => await client.callTool({ name, arguments: args }) as ToolResult
+    listToolNames = async () => (await client.listTools()).tools.map(tool => tool.name)
   }
-  const session = { context, callTool }
+  const session = { context, callTool, listToolNames }
   sessions.set(kind, session)
   return session
 }
@@ -65,6 +70,17 @@ void app.whenReady().then(async () => {
     const result = await session.callTool(name, args)
     return { result, viewId: session.context.getActiveViewId(), pages: listLivePages() }
   })
+  ipcMain.handle('browser-test:webcli-lifecycle', async (_event, { command, args, cancelAfterMs, timeoutMs }) => {
+    const session = await getSession('main')
+    const controller = new AbortController()
+    const timer = cancelAfterMs ? setTimeout(() => controller.abort(), cancelAfterMs) : undefined
+    try {
+      return await runWebCli({ cliPath: resolveWebCliPath()!, context: session.context, command, args, signal: controller.signal, timeoutMs })
+    } catch (error) {
+      return { ok: false, error: { message: error instanceof Error ? error.message : String(error) } }
+    } finally { clearTimeout(timer) }
+  })
+  ipcMain.handle('browser-test:tools', async (_event, kind: ContextKind) => (await getSession(kind)).listToolNames())
   ipcMain.handle('browser-test:release', (_event, kind: ContextKind) => {
     const session = sessions.get(kind)
     if (!session) throw new Error(`No context ${kind} to release`)

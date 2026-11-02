@@ -125,3 +125,7 @@ win-update-helper/bin/
 
 # Python bytecode from the perf fixture generator
 __pycache__/
+
+# Local WebCLI tarballs and generated runtime
+runtimes/webcli/vendor/
+resources/webcli-runtime/

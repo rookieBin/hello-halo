@@ -5,6 +5,13 @@
 ## Architecture
 
 The AI Browser module provides 14 browser control tools via an in-process MCP server.
+When `HALO_WEBCLI_PATH` is set, the shared constructor exposes only `webcli_call`
+instead of the native tools. The matching system prompt requires Adapter discovery
+before page operations. Exposing both paths allowed models to bypass WebCLI despite
+a preference instruction. Unsupported host operations fail explicitly, without a
+native fallback. Unconfigured Halo retains its native tools and instructions.
+The WebCLI tool invokes the host service with this context;
+see `../webcli-host/DESIGN.md` for the contract and capability limits.
 Tools are exposed with prefix `mcp__ai-browser__` (e.g. `mcp__ai-browser__browser_click`).
 
 ```
@@ -18,11 +25,11 @@ Tools are exposed with prefix `mcp__ai-browser__` (e.g. `mcp__ai-browser__browse
                                  │
             ┌────────────────────┼────────────────────┐
             │                    │                    │
-   installDownloadHandler()   buildAllTools(ctx)   ctx.workDir
+   installDownloadHandler()   selected tools      ctx.workDir
    (download-handler.ts)      (tools/index.ts)
             │                    │
-   session-level             15 tool functions
-   will-download handler     grouped by category
+   session-level             14 native tools OR
+   will-download handler     1 WebCLI tool
 ```
 
 ## Tool Inventory (14 tools)

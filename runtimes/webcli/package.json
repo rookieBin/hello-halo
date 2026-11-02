@@ -1,0 +1,9 @@
+{
+  "name": "halo-webcli-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated build inputs for the bundled WebCLI host runtime.",
+  "dependencies": {
+    "weworker-webcli": "file:vendor/weworker-webcli-1.0.4.tgz"
+  }
+}

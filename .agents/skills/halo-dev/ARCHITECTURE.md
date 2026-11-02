@@ -145,6 +145,7 @@ src/
 │       │   │                          #   destinations behind TurnSink (agent/DESIGN.md §3.1)
 │       │   └── toolsets/              #   Toolset Broker — on-demand in-process MCP loading. See toolsets/DESIGN.md
 │       ├── ai-browser/                # AI Browser + tools/
+│       ├── webcli-host/               # Opt-in CLI child/channel; AI Browser exposes only WebCLI while enabled
 │       ├── ai-terminal/              # AI Terminal (pty + xterm headless + MCP tools). See ai-terminal/DESIGN.md
 │       ├── ai-sources/                # Multi-provider auth + providers/
 │       ├── analytics/                 # Usage analytics
@@ -1179,3 +1180,5 @@ Key invariants (violating these is an architecture bug):
 - A node receives what it owns, what it shows, and a digest of the rest: streams by subscription, run state as versioned deltas, wakes on its own ctrl feed, transcripts lazily. There is one protocol, gated by `FEDERATION_PROTOCOL_VERSION` (a peer on another version is refused at join; see federation DESIGN "Compatibility policy"). Subscriptions are soft state, re-declared after every (re)join or election.
 - Office-shared rows outside the board (member profile, periodic checks) ride the same single-writer log; a member's delegated capability policy never leaves the machine it guards.
 - Team/federation changes additionally require the cluster tier: `npm run build` then `npm run test:team -- federation` (never in parallel with other suites).
+
+Experimental WebCLI distribution: `runtimes/webcli/` owns isolated dependency installation and staging; `electron-builder.webcli.cjs` opts into bundling. Runtime contract: `src/main/services/webcli-host/DESIGN.md`; reproduction and acceptance limits: `docs/webcli-integration.md`.

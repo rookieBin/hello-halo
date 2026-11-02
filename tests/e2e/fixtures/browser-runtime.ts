@@ -64,13 +64,14 @@ export const test = base.extend<{ browserPolicy: BrowserPolicy | undefined; brow
       }],
     })
     esbuild.buildSync({ entryPoints: [path.join(directory, 'browser-runtime-renderer.ts')], bundle: true, platform: 'browser', format: 'iife', outfile: script, logLevel: 'silent' })
-    esbuild.buildSync({ entryPoints: [path.join(projectRoot, 'src/preload/index.ts')], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: preload, logLevel: 'silent', footer: { js: `const browserTestElectron = require('electron'); browserTestElectron.contextBridge.exposeInMainWorld('browserTest', { tool: (kind,name,args) => browserTestElectron.ipcRenderer.invoke('browser-test:tool',{kind,name,args}), release: kind => browserTestElectron.ipcRenderer.invoke('browser-test:release',kind), state: () => browserTestElectron.ipcRenderer.invoke('browser-test:state') });` } })
+    esbuild.buildSync({ entryPoints: [path.join(projectRoot, 'src/preload/index.ts')], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: preload, logLevel: 'silent', footer: { js: `const browserTestElectron = require('electron'); browserTestElectron.contextBridge.exposeInMainWorld('browserTest', { lifecycle: input => browserTestElectron.ipcRenderer.invoke('browser-test:webcli-lifecycle',input), tool: (kind,name,args) => browserTestElectron.ipcRenderer.invoke('browser-test:tool',{kind,name,args}), tools: kind => browserTestElectron.ipcRenderer.invoke('browser-test:tools',kind), release: kind => browserTestElectron.ipcRenderer.invoke('browser-test:release',kind), state: () => browserTestElectron.ipcRenderer.invoke('browser-test:state') });` } })
     fs.writeFileSync(html, `<!doctype html><html><body style="margin:0"><script src="${path.basename(script)}"></script></body></html>`)
     const { ELECTRON_RUN_AS_NODE: _unused, ...cleanEnvironment } = process.env
+    if (process.env.HALO_WEBCLI_BUNDLED_TEST === '1') delete cleanEnvironment.HALO_WEBCLI_PATH
     const appData = path.join(testConfigDir, 'electron-data')
     fs.mkdirSync(appData, { recursive: true })
     const bootstrap = `${main}.bootstrap.cjs`
-    fs.writeFileSync(bootstrap, `const { app } = require('electron'); app.setPath('userData',${JSON.stringify(appData)}); require(${JSON.stringify(main)});\n`)
+    fs.writeFileSync(bootstrap, `const { app } = require('electron'); app.setPath('userData',${JSON.stringify(appData)}); ${process.env.HALO_WEBCLI_BUNDLED_TEST === '1' ? `app.setAppPath(${JSON.stringify(projectRoot)});` : ''} require(${JSON.stringify(main)});\n`)
     let instance: ElectronApplication | undefined
     try {
       let serverPort = ''

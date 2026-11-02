@@ -14,6 +14,7 @@
     "build": "electron-vite build",
     "prebuild": "node scripts/sync-builtin-apps.mjs && node scripts/gen-api-ref.mjs && npm run runtime:office && npm run runtime:dsh -- --optional",
     "runtime:dsh": "node runtimes/dsh/build.mjs",
+    "runtime:webcli": "node runtimes/webcli/build.mjs",
     "runtime:office": "node runtimes/office/build.mjs",
     "bundle:builtin": "node scripts/sync-builtin-apps.mjs --interactive",
     "sync:ai-guides": "node scripts/sync-ai-guides.mjs",

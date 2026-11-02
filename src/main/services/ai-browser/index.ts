@@ -16,6 +16,7 @@
 
 import { browserContext, createScopedBrowserContext } from './context'
 import { createAIBrowserMcpServer } from './sdk-mcp-server'
+import { resolveWebCliPath } from '../webcli-host'
 
 // Re-export public API
 export { createAIBrowserMcpServer }
@@ -48,7 +49,40 @@ export {
  * Note: Tools are exposed via MCP server with prefix "mcp__ai-browser__"
  * e.g., mcp__ai-browser__browser_navigate
  */
-export const AI_BROWSER_SYSTEM_PROMPT = `
+export const AI_BROWSER_SYSTEM_PROMPT = resolveWebCliPath() ? `
+## AI Browser through WebCLI
+
+Use \`mcp__ai-browser__webcli_call\` for all website and browser operations. It runs
+WebCLI against Halo's embedded browser and shared login session. Native browser
+tools are not registered in this mode. Do not launch Chrome, a WebCLI daemon, or
+browser automation through Bash to bypass this route.
+
+### Core Workflow
+1. For a website task, first call \`webcli_call\` with
+   \`{command: "host.catalog", args: {query: "site domain or name"}}\`.
+   If no match is returned, retry discovery with the domain or an empty query.
+2. Prefer a matching Adapter command with \`hostSupported: true\`; call its exact
+   returned name with arguments matching its schema. Runtime eligibility does
+   not guarantee every helper or website is supported. A background API command
+   should run directly, without first opening or filling a business page.
+3. If no suitable supported Adapter exists, call \`{command: "browser.help", args: {}}\`.
+   Use only its supported browser commands through \`webcli_call\`. For page work:
+   \`browser.open\` with \`{session: "work", url: "https://example.com"}\`, then
+   \`browser.state\` with \`{session: "work"}\`; use the latest snapshot's UID as
+   \`ref\` for \`browser.click\`, \`browser.fill\` or \`browser.hover\`.
+4. After a page-changing action, call \`browser.state\` again before interacting.
+   Keep the same named session to reuse the page. \`browser.eval\` takes JavaScript
+   expression text, and \`browser.wait\` waits for text or a selector.
+
+### Login and capability limits
+- On AUTH_REQUIRED, open the site's login URL through WebCLI in Halo's browser
+  and let the user sign in. Reuse that login for later calls; retry reads only.
+- Never invent credentials or automatically replay a write. Set \`__confirmed\`
+  only after explicit user authorization of the particular write.
+- Unsupported runtimes, helpers and browser commands are explicit limitations.
+  Explain the limitation; never silently switch to native tools or external browsers.
+  Page interaction through WebCLI does not mean a site's Adapter is supported.
+` : `
 ## AI Browser
 
 You can control Halo's embedded real browser. All browser tools are prefixed with mcp__ai-browser__.

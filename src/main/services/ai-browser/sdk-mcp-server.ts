@@ -40,6 +40,7 @@ import { createSdkMcpServer } from '../agent/resolved-sdk'
 import { browserContext, type BrowserContext } from './context'
 import { buildAllTools } from './tools'
 import { installDownloadHandler } from './download-handler'
+import { buildWebCliTools } from './tools/webcli'
 
 /**
  * Create AI Browser SDK MCP Server.
@@ -68,7 +69,9 @@ export function createAIBrowserMcpServer(scopedContext?: BrowserContext, workDir
   if (workDir !== undefined) {
     ctx.workDir = workDir
   }
-  const tools = buildAllTools(ctx)
+  // A preference prompt alone lets models bypass WebCLI through native tools.
+  const webCliTools = buildWebCliTools(ctx)
+  const tools = webCliTools.length ? webCliTools : buildAllTools(ctx)
   return createSdkMcpServer({
     name: 'ai-browser',
     version: '1.0.0',
